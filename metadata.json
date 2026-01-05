@@ -1,0 +1,5 @@
+{
+  "name": "AI 기본법 자가점검",
+  "description": "A self-diagnosis tool for the AI Basic Law to check compliance and learn key regulations.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 기본법 자가점검 - REFERENCE HRD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+    <style>
+        /* --- 기본 스타일 및 글래스모피즘 --- */
+        body {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .ambient-light {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none; overflow: hidden;
+        }
+        
+        .blob {
+            position: absolute; border-radius: 50%;
+            filter: blur(80px); opacity: 0.4;
+            animation: float 10s infinite ease-in-out;
+        }
+        .blob-blue { background: #3b82f6; width: 400px; height: 400px; top: -100px; left: -100px; }
+        .blob-purple { background: #8b5cf6; width: 500px; height: 500px; bottom: -150px; right: -150px; animation-delay: -5s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, 50px); }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 16px -8px rgba(139, 92, 246, 0.5); }
+        .text-gradient { background: linear-gradient(to right, #60a5fa, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* 퀴즈 정답/오답 애니메이션 */
+        .shake { animation: shake 0.5s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        /* 스크롤바 커스텀 */
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.4); }
+
+        /* 아코디언 스타일 */
+        .accordion-content { transition: max-height 0.3s ease-out, opacity 0.3s ease-out; max-height: 0; opacity: 0; overflow: hidden; }
+        .accordion-content.active { max-height: 500px; opacity: 1; }
+        .accordion-icon { transition: transform 0.3s ease; }
+        .accordion-icon.active { transform: rotate(180deg); }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0"
+  }
+}
+</script>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="ambient-light">
+        <div class="blob blob-blue"></div>
+        <div class="blob blob-purple"></div>
+    </div>
+
+    <div class="w-full max-w-md glass-card rounded-3xl overflow-hidden flex flex-col min-h-[750px] shadow-2xl relative">
+        <!-- 헤더 -->
+        <header class="p-5 border-b border-white/10 flex justify-between items-center bg-white/5 backdrop-blur-sm sticky top-0 z-20">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="resetApp()">
+                <i data-lucide="shield-check" class="text-blue-400 w-5 h-5"></i>
+                <h1 class="text-base font-bold tracking-tight hover:text-blue-300 transition-colors">AI Law Check</h1>
+            </div>
+            <button onclick="resetApp()" class="text-gray-400 hover:text-white transition-colors p-1" title="처음으로">
+                <i data-lucide="home" class="w-4 h-4"></i>
+            </button>
+        </header>
+
+        <!-- 메인 콘텐츠 -->
+        <main id="app-content" class="flex-1 p-6 flex flex-col relative overflow-y-auto custom-scrollbar">
+            <!-- JS Rendered Content -->
+        </main>
+
+        <!-- 푸터 -->
+        <footer class="p-4 border-t border-white/10 text-center bg-black/20 z-10">
+            <p class="text-[10px] text-gray-500 font-medium">© 2026 REFERENCE HRD. All Rights Reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- 1. 진단 데이터 (5단계로 확장) ---
+        const DIAGNOSIS_STEPS = [
+            {
+                id: 1,
+                question: "AI를 주로 어떻게 활용하시나요?",
+                subtext: "가장 주된 활동 하나를 선택해주세요.",
+                options: [
+                    { value: "creation", label: "콘텐츠 생성 및 공유 (유튜브, 블로그, SNS 등)" },
+                    { value: "business", label: "AI 기반 제품/서비스 제공 (사업자)" },
+                    { value: "development", label: "AI 모델/시스템 직접 개발 (개발사)" },
+                    { value: "personal", label: "단순 업무 보조/학습 (공유 안함)" },
+                ]
+            },
+            {
+                id: 2,
+                question: "해당 활동으로 수익을 창출하나요?",
+                subtext: "광고 수익, 유료 구독, 판매 대금 등 금전적 이득 포함",
+                options: [
+                    { value: "yes", label: "네, 수익이 발생하거나 사업 목적입니다." },
+                    { value: "no", label: "아니요, 비영리/취미 용도입니다." },
+                ]
+            },
+            {
+                id: 3,
+                question: "만들어진 결과물은 공개되나요?",
+                subtext: "불특정 다수가 볼 수 있는 온라인 공간 포함",
+                options: [
+                    { value: "public", label: "네, 외부에 공개하거나 배포합니다." },
+                    { value: "private", label: "아니요, 내부에서만 확인합니다." },
+                ]
+            },
+            {
+                id: 4,
+                question: "어떤 분야에서 활용하시나요?",
+                subtext: "사람의 권리나 안전에 영향을 미칠 수 있는 분야인지 확인합니다.",
+                options: [
+                    { value: "safety", label: "생명/안전 (의료, 에너지, 원자력 등)" },
+                    { value: "rights", label: "권리/기회 (채용, 대출, 인사평가, 수사)" },
+                    { value: "bio", label: "생체 인식 (안면/지문 인식, 감정 분석)" },
+                    { value: "general", label: "해당 없음 (일반적인 창작, 오락, 정보제공)" },
+                ]
+            },
+            {
+                id: 5,
+                question: "개인정보를 처리하시나요?",
+                subtext: "타인의 얼굴, 이름, 연락처 등이 포함된 데이터를 AI에 입력하나요?",
+                options: [
+                    { value: "yes", label: "네, 타인의 개인정보를 활용합니다." },
+                    { value: "no", label: "아니요, 공개된 데이터나 비식별 정보만 씁니다." },
+                ]
+            }
+        ];
+
+        // --- 2. 퀴즈 데이터 ---
+        const QUIZ_LIST = [
+            {
+                id: 1,
+                category: "제31조 표시의무",
+                question: "유튜브 쇼츠 영상을 AI로 만들었습니다. 법적으로 올바른 표시 방법은?",
+                options: [
+                    { id: 'A', text: "설명란(더보기) 맨 끝에 작게 적는다." },
+                    { id: 'B', text: "영상 내 자막/워터마크로 식별 가능하게 넣는다." },
+                    { id: 'C', text: "댓글창에 고정 댓글로 남긴다." }
+                ],
+                answer: 'B',
+                explanation: "이용자가 콘텐츠를 소비하는 즉시 알 수 있도록, 영상 화면 내에 자막이나 워터마크 형태로 표시해야 합니다."
+            },
+            {
+                id: 2,
+                category: "제2조 고영향 AI",
+                question: "다음 중 '고영향 AI'로 지정될 가능성이 가장 낮은 것은?",
+                options: [
+                    { id: 'A', text: "입사 지원자의 자소서를 분석해 합격을 결정하는 AI" },
+                    { id: 'B', text: "넷플릭스에서 내 취향에 맞는 영화를 추천하는 AI" },
+                    { id: 'C', text: "은행 대출 심사에서 신용등급을 평가하는 AI" }
+                ],
+                answer: 'B',
+                explanation: "영화 추천은 개인의 권리나 안전에 중대한 영향을 미치지 않으므로 일반 AI로 분류됩니다. 반면 채용과 대출은 사람의 기회와 권리에 직접적 영향을 줍니다."
+            },
+            {
+                id: 3,
+                category: "제34조 사업자 의무",
+                question: "고영향 AI 사업자가 반드시 지켜야 할 핵심 의무는?",
+                options: [
+                    { id: 'A', text: "모든 코드를 오픈소스로 공개해야 한다." },
+                    { id: 'B', text: "사람에 의한 감독 및 위험 관리 절차를 마련해야 한다." },
+                    { id: 'C', text: "AI 사용료를 무료로 제공해야 한다." }
+                ],
+                answer: 'B',
+                explanation: "고영향 AI는 위험성이 있으므로, 오류 발생 시 사람이 개입할 수 있는 감독 체계와 위험 관리 절차(문서화)가 필수입니다."
+            }
+        ];
+
+        // --- 3. [신규] AI 기본법 학습 데이터 ---
+        const LAW_LEARNING_DATA = [
+            {
+                id: "law-1",
+                icon: "calendar-clock",
+                title: "언제, 왜 시행되나요?",
+                summary: "2026년 1월 22일 시행 / 산업 진흥 + 안전 신뢰",
+                content: `
+                    <p class="mb-2"><strong>📅 시행일:</strong> 2026년 1월 22일</p>
+                    <p class="mb-2"><strong>🎯 목적:</strong></p>
+                    <ul class="list-disc list-inside text-gray-300 space-y-1">
+                        <li>AI 산업을 체계적으로 육성하여 국가 경쟁력 확보</li>
+                        <li>AI로 인한 위험(딥페이크, 차별 등)으로부터 국민 안전 보호</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-blue-300 bg-blue-500/10 p-2 rounded">💡 세계 최초 수준의 포괄적인 AI 기본법입니다.</p>
+                `
+            },
+            {
+                id: "law-2",
+                icon: "users",
+                title: "누가 지켜야 하나요?",
+                summary: "사업자, 제작자, 일반 이용자 모두 해당",
+                content: `
+                    <p class="mb-2">법은 역할을 크게 3가지로 구분합니다.</p>
+                    <ul class="space-y-2 text-gray-300">
+                        <li class="flex gap-2">
+                            <span class="bg-purple-500/20 text-purple-300 text-xs px-1.5 py-0.5 rounded font-bold h-fit whitespace-nowrap">사업자</span>
+                            <span>AI 기술/서비스를 개발하거나 영리 목적으로 제공하는 자</span>
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="bg-blue-500/20 text-blue-300 text-xs px-1.5 py-0.5 rounded font-bold h-fit whitespace-nowrap">제작자</span>
+                            <span>AI를 이용해 영상, 이미지 등 콘텐츠를 만드는 자</span>
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="bg-gray-500/20 text-gray-300 text-xs px-1.5 py-0.5 rounded font-bold h-fit whitespace-nowrap">이용자</span>
+                            <span>단순히 AI 서비스를 사용하는 개인</span>
+                        </li>
+                    </ul>
+                `
+            },
+            {
+                id: "law-3",
+                icon: "alert-triangle",
+                title: "고영향 AI가 무엇인가요?",
+                summary: "생명, 안전, 권리에 중대한 영향을 주는 AI",
+                content: `
+                    <p class="mb-2">다음 분야에서 사용되는 AI는 <strong>'고영향 AI'</strong>로 지정되어 특별 관리를 받습니다.</p>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-gray-300 mb-2">
+                        <div class="bg-white/5 p-2 rounded">🏥 의료기기/생명</div>
+                        <div class="bg-white/5 p-2 rounded">⚡ 에너지 안전</div>
+                        <div class="bg-white/5 p-2 rounded">👔 채용/면접</div>
+                        <div class="bg-white/5 p-2 rounded">💰 대출/신용평가</div>
+                        <div class="bg-white/5 p-2 rounded">👁️ 생체인식</div>
+                    </div>
+                    <p class="text-xs text-red-300 bg-red-500/10 p-2 rounded">⚠️ 고영향 AI 사업자는 '위험 관리', '사람의 감독', '설명 의무'를 반드시 준수해야 합니다.</p>
+                `
+            },
+            {
+                id: "law-4",
+                icon: "stamp",
+                title: "무엇을 표시해야 하나요?",
+                summary: "생성형 AI로 만들었다는 사실을 '식별 가능하게'",
+                content: `
+                    <p class="mb-2"><strong>제31조 (생성형 AI 표시 의무)</strong></p>
+                    <p class="text-gray-300 mb-2">텍스트, 이미지, 영상, 음성 등을 생성형 AI로 만들었을 경우, 소비자가 이를 알 수 있도록 표시해야 합니다.</p>
+                    <div class="bg-white/5 p-3 rounded text-sm space-y-1">
+                        <p>✅ <strong>영상:</strong> 자막 또는 워터마크</p>
+                        <p>✅ <strong>이미지:</strong> 육안 식별 표지 또는 메타데이터</p>
+                        <p>✅ <strong>텍스트:</strong> "AI가 작성함" 문구 기재</p>
+                    </div>
+                `
+            }
+        ];
+
+        // --- 상태 관리 ---
+        let state = {
+            screen: 'landing', // landing, learn, diagnosis, analyzing, result, quiz, quiz_result
+            diagStep: 0,
+            diagAnswers: {},
+            diagnosisResult: null,
+            quizStep: 0,
+            quizScore: 0
+        };
+
+        // --- 초기화 ---
+        window.onload = () => {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+            render();
+        };
+
+        function resetApp() {
+            state = {
+                screen: 'landing',
+                diagStep: 0,
+                diagAnswers: {},
+                diagnosisResult: null,
+                quizStep: 0,
+                quizScore: 0
+            };
+            render();
+        }
+
+        // --- 메인 렌더링 함수 ---
+        function render() {
+            const container = document.getElementById('app-content');
+            container.innerHTML = '';
+            container.className = "flex-1 p-6 flex flex-col relative overflow-y-auto custom-scrollbar fade-in";
+
+            switch (state.screen) {
+                case 'landing': renderLanding(container); break;
+                case 'learn': renderLearn(container); break;
+                case 'diagnosis': renderDiagnosis(container); break;
+                case 'analyzing': renderAnalyzing(container); break;
+                case 'result': renderResult(container); break;
+                case 'quiz': renderQuiz(container); break;
+                case 'quiz_result': renderQuizResult(container); break;
+            }
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        // 1. 랜딩 페이지
+        function renderLanding(el) {
+            el.innerHTML = `
+                <div class="flex flex-col items-center justify-center flex-1 text-center space-y-8">
+                    <div class="relative group">
+                        <div class="absolute -inset-1 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full blur opacity-40 group-hover:opacity-75 transition duration-1000"></div>
+                        <div class="relative w-24 h-24 bg-gray-900/90 rounded-full flex items-center justify-center border border-white/10 shadow-2xl">
+                            <i data-lucide="scale" class="w-10 h-10 text-white"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <h2 class="text-2xl font-bold text-white">
+                            AI 기본법 자가점검
+                            <span class="block text-sm font-normal text-purple-400 mt-1">2026.1.22 시행 대비</span>
+                        </h2>
+                        <p class="text-gray-400 text-sm leading-relaxed">
+                            나의 법적 의무를 진단하고<br>
+                            핵심 내용을 알기 쉽게 학습하세요.
+                        </p>
+                    </div>
+
+                    <div class="w-full space-y-3 pt-2">
+                        <button onclick="startDiagnosis()" class="w-full py-4 px-6 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl font-bold text-base text-white shadow-lg btn-hover flex items-center justify-center gap-2 group">
+                            내 역할 진단하기 <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+
+                        <button onclick="startLearn()" class="w-full py-4 px-6 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl font-bold text-base text-gray-200 transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="book-open" class="w-4 h-4 text-blue-400"></i> AI 기본법 핵심 요약
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 2. 학습 페이지
+        function renderLearn(el) {
+            const listHtml = LAW_LEARNING_DATA.map(item => `
+                <div class="border border-white/10 rounded-2xl bg-white/5 overflow-hidden mb-3">
+                    <button onclick="toggleAccordion('${item.id}')" class="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-300">
+                                <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-gray-100">${item.title}</h3>
+                                <p class="text-[10px] text-gray-400 mt-0.5">${item.summary}</p>
+                            </div>
+                        </div>
+                        <i id="icon-${item.id}" data-lucide="chevron-down" class="accordion-icon w-4 h-4 text-gray-500"></i>
+                    </button>
+                    <div id="content-${item.id}" class="accordion-content bg-black/20">
+                        <div class="p-4 text-sm text-gray-300 leading-relaxed border-t border-white/5">
+                            ${item.content}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            el.innerHTML = `
+                <div class="flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i data-lucide="book-open-check" class="w-5 h-5 text-purple-400"></i>
+                            핵심 요약 노트
+                        </h2>
+                    </div>
+                    
+                    <p class="text-sm text-gray-400 mb-4 leading-relaxed">
+                        복잡한 법령, 꼭 알아야 할<br>
+                        <strong>4가지 포인트</strong>만 정리했습니다.
+                    </p>
+
+                    <div class="flex-1 overflow-y-auto custom-scrollbar pb-4">
+                        ${listHtml}
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-white/10">
+                        <button onclick="resetApp()" class="w-full py-3 bg-white/10 hover:bg-white/20 rounded-xl text-sm font-bold transition-colors">
+                            메인으로 돌아가기
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 3. 진단 페이지
+        function renderDiagnosis(el) {
+            const step = DIAGNOSIS_STEPS[state.diagStep];
+            const progress = ((state.diagStep + 1) / DIAGNOSIS_STEPS.length) * 100;
+
+            const optionsHtml = step.options.map(opt => `
+                <button onclick="handleDiagAnswer('${opt.value}')" 
+                    class="w-full p-4 text-left bg-white/5 hover:bg-white/10 border border-white/10 hover:border-blue-500/50 rounded-2xl transition-all active:scale-[0.98] group">
+                    <span class="text-gray-200 group-hover:text-white font-medium text-sm">${opt.label}</span>
+                </button>
+            `).join('');
+
+            el.innerHTML = `
+                <div class="flex flex-col h-full">
+                    <div class="h-1 w-full bg-gray-800 rounded-full mb-8">
+                        <div class="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-300" style="width: ${progress}%"></div>
+                    </div>
+
+                    <div class="mb-6">
+                        <span class="text-blue-400 font-bold text-xs mb-2 block">STEP 0${state.diagStep + 1}</span>
+                        <h2 class="text-xl font-bold mb-2 leading-snug">${step.question}</h2>
+                        ${step.subtext ? `<p class="text-xs text-gray-400">${step.subtext}</p>` : ''}
+                    </div>
+
+                    <div class="space-y-3 mt-auto mb-4">
+                        ${optionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 4. 분석 중 (로딩)
+        function renderAnalyzing(el) {
+            el.innerHTML = `
+                <div class="flex flex-col items-center justify-center flex-1 space-y-6">
+                    <div class="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
+                    <div class="text-center">
+                        <h3 class="text-lg font-bold mb-1">결과 분석 중...</h3>
+                        <p class="text-xs text-gray-500">입력된 정보를 법령 기준과 대조하고 있습니다.</p>
+                    </div>
+                </div>
+            `;
+            setTimeout(() => {
+                analyze();
+                state.screen = 'result';
+                render();
+            }, 1200);
+        }
+
+        // 5. 결과 리포트
+        function renderResult(el) {
+            const { role, isHighImpact, duties, badgeClass, badgeText, badgeIcon } = state.diagnosisResult;
+
+            const dutiesHtml = duties.length > 0 ? duties.map(d => `
+                <div class="p-4 rounded-2xl border backdrop-blur-sm mb-3 ${d.type === 'critical' ? 'bg-red-500/5 border-red-500/20' : (d.type === 'warning' ? 'bg-orange-500/5 border-orange-500/20' : 'bg-blue-500/5 border-blue-500/20')}">
+                    <div class="flex justify-between items-start mb-1">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${d.type === 'critical' ? 'bg-red-500 text-white' : (d.type === 'warning' ? 'bg-orange-500 text-white' : 'bg-blue-500 text-white')}">
+                            ${d.rule}
+                        </span>
+                    </div>
+                    <h4 class="font-bold text-sm mb-1 text-gray-100">${d.title}</h4>
+                    <p class="text-xs text-gray-400 leading-relaxed">${d.desc}</p>
+                </div>
+            `).join('') : `
+                <div class="p-5 rounded-2xl border border-white/10 bg-white/5 text-center">
+                    <p class="text-gray-300 font-bold mb-1 text-sm">법적 규제 대상 아님</p>
+                    <p class="text-[10px] text-gray-500">귀하는 현재 AI 기본법상의 주요 규제 대상이 아닙니다.<br>기본적인 윤리만 준수하며 자유롭게 이용하세요.</p>
+                </div>
+            `;
+
+            el.innerHTML = `
+                <div class="flex flex-col gap-5 pb-6">
+                    <!-- 결과 카드 -->
+                    <div class="glass-card rounded-3xl p-6 relative overflow-hidden text-center border-t border-white/20">
+                         <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${isHighImpact ? 'from-red-500 to-orange-500' : 'from-blue-400 to-purple-400'}"></div>
+                        <p class="text-gray-400 text-[10px] font-bold tracking-wider mb-2">DIAGNOSIS RESULT</p>
+                        <h2 class="text-2xl font-bold text-white mb-3">${role}</h2>
+                        <div class="inline-flex items-center gap-1.5 px-3 py-1 ${badgeClass} rounded-full text-xs font-bold border border-current mx-auto">
+                            <i data-lucide="${badgeIcon}" class="w-3 h-3"></i> ${badgeText}
+                        </div>
+                    </div>
+
+                    <!-- 체크리스트 -->
+                    <div>
+                        <h3 class="text-sm font-bold mb-3 flex items-center gap-2 text-white/90">
+                            <i data-lucide="list-todo" class="w-4 h-4 text-purple-400"></i>
+                            핵심 의무 사항
+                        </h3>
+                        <div>${dutiesHtml}</div>
+                    </div>
+
+                    <!-- 버튼 그룹 -->
+                    <div class="mt-2 pt-5 border-t border-white/10 space-y-2">
+                        <button onclick="startQuiz()" class="w-full py-3 bg-white text-black font-bold rounded-xl hover:bg-gray-200 transition-colors shadow-lg flex items-center justify-center gap-2">
+                            <i data-lucide="help-circle" class="w-4 h-4"></i> 지식 점검 퀴즈
+                        </button>
+                        <button onclick="startLearn()" class="w-full py-3 bg-white/10 text-gray-200 font-bold rounded-xl hover:bg-white/15 transition-colors border border-white/10 flex items-center justify-center gap-2">
+                            <i data-lucide="book-open" class="w-4 h-4 text-blue-400"></i> 법령 내용 더보기
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 6. 퀴즈 풀기
+        function renderQuiz(el) {
+            const quiz = QUIZ_LIST[state.quizStep];
+            const currentQNum = state.quizStep + 1;
+            const totalQNum = QUIZ_LIST.length;
+
+            const optionsHtml = quiz.options.map(opt => `
+                <button onclick="checkAnswer('${opt.id}', this)" 
+                    class="quiz-opt-btn w-full p-4 rounded-xl border border-white/10 bg-white/5 text-left transition-all hover:bg-white/10 mb-2" data-id="${opt.id}">
+                    <span class="font-bold mr-2 text-blue-400">${opt.id}.</span> <span class="text-sm text-gray-200">${opt.text}</span>
+                </button>
+            `).join('');
+
+            el.innerHTML = `
+                <div class="flex flex-col h-full">
+                    <!-- 상단 정보 -->
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="text-[10px] font-bold bg-white/10 px-2 py-1 rounded text-gray-300">Q${currentQNum}/${totalQNum}</span>
+                        <span class="text-[10px] text-purple-400 font-bold">${quiz.category}</span>
+                    </div>
+
+                    <!-- 질문 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-bold leading-relaxed">${quiz.question}</h3>
+                    </div>
+
+                    <!-- 보기 -->
+                    <div id="quiz-options-container">
+                        ${optionsHtml}
+                    </div>
+
+                    <!-- 해설 (숨김) -->
+                    <div id="quiz-feedback" class="hidden mt-4 bg-gray-900/80 border border-white/10 rounded-2xl p-4 fade-in">
+                        <div id="feedback-header" class="flex items-center gap-2 mb-2 font-bold text-sm"></div>
+                        <p id="feedback-text" class="text-xs text-gray-300 leading-relaxed"></p>
+                        <button onclick="nextQuiz()" id="next-quiz-btn" class="w-full mt-4 py-2.5 bg-blue-600 rounded-lg text-sm font-bold hover:bg-blue-500 transition-colors">
+                            ${currentQNum < totalQNum ? '다음 문제' : '결과 확인'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 7. 퀴즈 최종 결과
+        function renderQuizResult(el) {
+            const score = state.quizScore;
+            const total = QUIZ_LIST.length;
+            let message = "";
+            let emoji = "";
+
+            if (score === 3) { message = "완벽합니다! AI 기본법 마스터시네요."; emoji = "trophy"; }
+            else if (score === 2) { message = "훌륭해요! 헷갈리는 부분만 다시 확인해보세요."; emoji = "thumbs-up"; }
+            else { message = "조금 더 공부가 필요해요. 다시 도전해보세요!"; emoji = "book-open"; }
+
+            el.innerHTML = `
+                <div class="flex flex-col items-center justify-center flex-1 text-center space-y-6">
+                    <div class="w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center shadow-lg shadow-purple-500/30">
+                        <i data-lucide="${emoji}" class="w-10 h-10 text-white"></i>
+                    </div>
+                    
+                    <div>
+                        <p class="text-gray-400 text-xs font-bold mb-1">FINAL SCORE</p>
+                        <h2 class="text-4xl font-bold text-white mb-2">${score} / ${total}</h2>
+                        <p class="text-sm text-gray-300">${message}</p>
+                    </div>
+
+                    <div class="w-full pt-6 border-t border-white/10">
+                        <button onclick="resetApp()" class="w-full py-3 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl text-sm font-bold transition-colors">
+                            처음으로 돌아가기
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 로직 함수 ---
+
+        function startDiagnosis() {
+            state.screen = 'diagnosis';
+            render();
+        }
+
+        function startLearn() {
+            state.screen = 'learn';
+            render();
+        }
+
+        function toggleAccordion(id) {
+            const content = document.getElementById(`content-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            
+            if (content.classList.contains('active')) {
+                content.classList.remove('active');
+                icon.classList.remove('active');
+            } else {
+                content.classList.add('active');
+                icon.classList.add('active');
+            }
+        }
+
+        function handleDiagAnswer(val) {
+            state.diagAnswers[DIAGNOSIS_STEPS[state.diagStep].id] = val;
+            if (state.diagStep < DIAGNOSIS_STEPS.length - 1) {
+                state.diagStep++;
+                render();
+            } else {
+                state.screen = 'analyzing';
+                render();
+            }
+        }
+
+        function analyze() {
+            const ans = state.diagAnswers;
+            let role = "일반 이용자";
+            let duties = [];
+            
+            // Step 4: High Impact Check
+            const highImpactCategory = ans[4];
+            let isHighImpact = highImpactCategory !== 'general' && highImpactCategory !== undefined;
+
+            // Role Logic
+            if (ans[1] === "development") role = "AI 개발사업자";
+            else if (ans[1] === "business" || (ans[1] === "creation" && ans[2] === "yes")) role = "AI 이용사업자";
+            else if (ans[1] === "creation") role = "AI 콘텐츠 제작자";
+
+            if (isHighImpact) {
+                role += " (고영향)";
+            }
+
+            // --- Duties Logic ---
+
+            // 1. Labeling Duty (Article 31) - For creators/businesses making public content
+            if ((role.includes("제작자") || role.includes("사업자")) && ans[3] === "public") {
+                duties.push({
+                    type: "required",
+                    rule: "제31조 (필수)",
+                    title: "AI 생성 사실 표시",
+                    desc: "콘텐츠에 텍스트, 워터마크 등을 포함하여 소비자가 식별 가능하게 해야 합니다."
+                });
+            }
+
+            // 2. High Impact Duty (Article 34)
+            if (isHighImpact) {
+                let desc = "";
+                if (highImpactCategory === 'safety') desc = "안전성 확보 조치와 사람의 개입 절차를 마련해야 합니다.";
+                else if (highImpactCategory === 'rights') desc = "공정성 유지와 결과에 대한 설명 요구권을 보장해야 합니다.";
+                else if (highImpactCategory === 'bio') desc = "민감 정보 처리에 대한 별도 동의와 보호 조치가 필요합니다.";
+                
+                duties.push({
+                    type: "critical",
+                    rule: "제34조 (필수)",
+                    title: "고영향 AI 위험 관리",
+                    desc: "신뢰성 확보 조치: " + desc
+                });
+            }
+
+            // 3. Personal Data Duty (New)
+            if (ans[5] === 'yes') {
+                 duties.push({
+                    type: "warning",
+                    rule: "개인정보보호법",
+                    title: "개인정보 안전 조치",
+                    desc: "학습/입력 데이터 내 타인의 개인정보는 비식별화하거나 동의를 받아야 합니다."
+                });
+            }
+
+            // 4. Badge Style
+            let badgeClass, badgeText, badgeIcon;
+            if (isHighImpact) {
+                badgeClass = "bg-red-500/20 text-red-400 border-red-500/20";
+                badgeText = "고영향 위험군";
+                badgeIcon = "alert-triangle";
+            } else if (ans[5] === 'yes') {
+                badgeClass = "bg-orange-500/20 text-orange-400 border-orange-500/20";
+                badgeText = "개인정보 취급군";
+                badgeIcon = "alert-circle";
+            } else {
+                badgeClass = "bg-green-500/20 text-green-400 border-green-500/20";
+                badgeText = "일반 관리군";
+                badgeIcon = "check-circle";
+            }
+
+            state.diagnosisResult = { role, isHighImpact, duties, badgeClass, badgeText, badgeIcon };
+        }
+
+        function startQuiz() {
+            state.screen = 'quiz';
+            state.quizStep = 0;
+            state.quizScore = 0;
+            render();
+        }
+
+        function checkAnswer(selectedId, btn) {
+            const currentQuiz = QUIZ_LIST[state.quizStep];
+            const isCorrect = selectedId === currentQuiz.answer;
+            const container = document.getElementById('quiz-options-container');
+            const feedback = document.getElementById('quiz-feedback');
+            const header = document.getElementById('feedback-header');
+            const text = document.getElementById('feedback-text');
+
+            // 버튼 잠금
+            container.querySelectorAll('button').forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-40');
+                if (b.dataset.id === currentQuiz.answer) {
+                    b.classList.remove('opacity-40', 'bg-white/5', 'border-white/10');
+                    b.classList.add('bg-green-500/20', 'border-green-500', 'text-green-400');
+                }
+            });
+
+            // 선택한 버튼 스타일
+            if (!isCorrect) {
+                btn.classList.remove('opacity-40');
+                btn.classList.add('bg-red-500/20', 'border-red-500', 'text-red-400', 'shake');
+            } else {
+                state.quizScore++;
+            }
+
+            // 해설 표시
+            feedback.classList.remove('hidden');
+            header.innerHTML = isCorrect 
+                ? `<i data-lucide="check" class="w-4 h-4 text-green-400"></i> <span class="text-green-400">정답입니다!</span>`
+                : `<i data-lucide="x" class="w-4 h-4 text-red-400"></i> <span class="text-red-400">오답입니다.</span>`;
+            text.textContent = currentQuiz.explanation;
+            
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function nextQuiz() {
+            if (state.quizStep < QUIZ_LIST.length - 1) {
+                state.quizStep++;
+                render();
+            } else {
+                state.screen = 'quiz_result';
+                render();
+            }
+        }
+
+    </script>
+</body>
+</html>
